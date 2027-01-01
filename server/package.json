@@ -1,0 +1,41 @@
+{
+  "name": "@jamadar/server",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/app.js",
+    "start": "node src/app.js",
+    "test": "vitest run",
+    "admin:init": "node scripts/initAdmin.js",
+    "admin:replace": "node scripts/replaceAdmin.js",
+    "migrate:legacy": "node scripts/migrateLegacy.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "compression": "^1.8.2",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "exceljs": "^4.4.0",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.14.2",
+    "multer": "^2.5.0",
+    "nodemailer": "^11.4.1",
+    "pdfkit": "^0.21.0",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "swagger-ui-express": "^5.0.1",
+    "unzipper": "^0.12.5",
+    "uuid": "^11.1.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^12.1.0",
+    "supertest": "^7.3.2",
+    "vitest": "^5.1.2"
+  }
+}
