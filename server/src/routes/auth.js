@@ -26,12 +26,13 @@ router.post("/register",requireSameOrigin,authLimiter,validateRequest(registerSc
 router.post("/login",requireSameOrigin,authLimiter,validateRequest(loginSchema),async(req,res)=>{
   const user=await User.findOne({email:req.body.email.toLowerCase()}).select("+passwordHash");
   if(!user||!user.isActive||(req.body.role&&req.body.role!==user.role)||!await bcrypt.compare(req.body.password,user.passwordHash))return res.status(401).json({error:{code:"INVALID_CREDENTIALS",message:"Email or password is incorrect."}});
+  if(user.role==="ADMIN")return res.json({data:await issueSession(res,user)});
   clear(res);
   await LoginOtpChallenge.deleteMany({userId:user._id,usedAt:null});
   const challengeId=newToken(),code=String(randomInt(100000,1000000)),now=new Date();
   const challenge=await LoginOtpChallenge.create({userId:user._id,challengeHash:readRefresh(challengeId),codeHash:validOtp(challengeId,code),attempts:0,lastSentAt:now,expiresAt:new Date(now.getTime()+10*60*1000)});
   try{const delivery=await sendLoginOtpEmail({to:user.email,name:user.name,code});if(delivery.previewCode)req.log?.warn({loginOtp:delivery.previewCode},"Development sign-in verification code");}
-  catch(error){await LoginOtpChallenge.deleteOne({_id:challenge._id});req.log?.error({err:error,userId:String(user._id)},"Sign-in verification email failed");throw fail(503,"OTP_DELIVERY_FAILED","Unable to send the verification code. Try again.");}
+  catch(error){await LoginOtpChallenge.deleteOne({_id:challenge._id});req.log?.error({err:error,userId:String(user._id)},"Sign-in verification email failed");return res.status(503).json({error:{code:"OTP_DELIVERY_FAILED",message:"Unable to send your verification code. Check the Resend sender settings and try again."}});}
   res.json({data:{requiresOtp:true,challengeId,expiresInSeconds:600}});
 });
 router.post("/login/verify-otp",requireSameOrigin,otpLimiter,validateRequest(loginOtpSchema),async(req,res)=>{
@@ -58,7 +59,7 @@ router.post("/login/resend-otp",requireSameOrigin,otpLimiter,validateRequest(res
   if(!user?.isActive)return res.status(401).json({error:{code:"ACCOUNT_UNAVAILABLE",message:"This account is unavailable."}});
   const code=String(randomInt(100000,1000000)),now=new Date();
   try{const delivery=await sendLoginOtpEmail({to:user.email,name:user.name,code});if(delivery.previewCode)req.log?.warn({loginOtp:delivery.previewCode},"Development sign-in verification code");}
-  catch(error){req.log?.error({err:error,userId:String(user._id)},"Sign-in verification email failed");throw fail(503,"OTP_DELIVERY_FAILED","Unable to send the verification code. Try again.");}
+  catch(error){req.log?.error({err:error,userId:String(user._id)},"Sign-in verification email failed");return res.status(503).json({error:{code:"OTP_DELIVERY_FAILED",message:"Unable to send your verification code. Check the Resend sender settings and try again."}});}
   const updated=await LoginOtpChallenge.updateOne({_id:challenge._id,usedAt:null,expiresAt:{$gt:now}},{$set:{codeHash:validOtp(req.body.challengeId,code),attempts:0,lastSentAt:now,expiresAt:new Date(now.getTime()+10*60*1000)}});
   if(!updated.modifiedCount)return res.status(400).json({error:{code:"OTP_INVALID",message:"This sign-in request is no longer valid. Start sign-in again."}});
   res.json({data:{message:"A new verification code was sent."}});

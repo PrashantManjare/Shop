@@ -65,7 +65,7 @@ npm start         # API only; requires server/.env
 npm run admin:init
 ```
 
-The sign-in form lets a user select `PUBLIC` or `ADMIN`; after the password check, an email verification code must be confirmed before a session is issued. Codes expire after 10 minutes, allow five attempts, and can be resent after 30 seconds. The API verifies the selected role against the stored account. Customer self-registration always creates a `PUBLIC` account. Create the first `ADMIN` with `npm run admin:init`. The Admin interface is at `/admin/dashboard`; public catalog routes are at `/products`. OpenAPI is available at `/api-docs` and `/api-docs.json`.
+The sign-in form lets a user select `PUBLIC` or `ADMIN`; Public customers confirm a six-digit email code after their password check before a session is issued. Codes expire after 10 minutes, allow five attempts, and can be resent after 30 seconds. Admins sign in with their password without email OTP. The API verifies the selected role against the stored account. Customer self-registration always creates a `PUBLIC` account. Create the first `ADMIN` with `npm run admin:init`. The Admin interface is at `/admin/dashboard`; public catalog routes are at `/products`. OpenAPI is available at `/api-docs` and `/api-docs.json`.
 
 ## Security and deployment notes
 
@@ -94,7 +94,7 @@ The dry-run preview needs no database or deployment secrets. Applying the import
 
 Deploy the Express API as a Render web service and the React client as a Vercel project. Configure the Vercel client with `VITE_API_URL=https://<your-render-service>.onrender.com/api/v1`. On Render, set `CLIENT_ORIGIN` and `PUBLIC_APP_URL` to the deployed Vercel HTTPS origin, and set `COOKIE_SECURE=true` plus `COOKIE_SAME_SITE=none` so browser cookies work across the two hosts.
 
-Password reset delivery uses the Resend HTTPS API. Verify a sender domain in Resend, create an API key, then set `RESEND_API_KEY` and `EMAIL_FROM` on Render. Use a sender such as `Jamadar Motors <support@your-verified-domain.example>`; the address must belong to a domain verified in Resend. Never put the API key in Vercel client variables.
+Password reset and Public sign-in email delivery use the Resend HTTPS API. Verify a sender domain in Resend, create an API key, then set `RESEND_API_KEY` and `EMAIL_FROM` on Render. Use a sender such as `Jamadar Motors <support@your-verified-domain.example>`; the address must belong to a domain verified in Resend. Never put the API key in Vercel client variables.
 
 ## Container deployment
 
