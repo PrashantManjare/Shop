@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jamadar App | Automobile Inventory</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('jamadar_theme')==='light'?'light':'dark'}catch(e){}</script>
+<style>
+:root{color-scheme:dark;
+--navy:#0a1630;--blue:#3d86ff;--bg:#0f1115;--ink:#edf1f7;--muted:#a2adbf;--line:#2d333e;--green:#3fd39b;--red:#ff7a83;
+--card:#191c22;--card2:#20242c;--field:#12151a;--head:#141c2b;--hover:#202a3b;--topbg:rgba(19,21,27,.88);
+--link:#7fb0ff;--btn:linear-gradient(180deg,#1f69ee,#0b4cc4);--soft:#262c37;--softink:#e3e9f4;
+--dangerbg:#35191f;--dangerink:#ff9aa2;--okbg:#12342a;--okink:#63e0af;--lowbg:#3a2a12;--lowink:#ffc267;
+--shadow:0 1px 0 rgba(255,255,255,.04) inset,0 10px 28px rgba(0,0,0,.32);
+--display:Bahnschrift,"DIN Alternate","Roboto Condensed",Inter,system-ui,Arial,sans-serif}
+:root[data-theme="light"]{color-scheme:light;
+--blue:#1b62e6;--bg:#eef1f6;--ink:#131c2b;--muted:#566275;--line:#dbe2ec;--green:#0d7a54;--red:#c02f3b;
+--card:#fff;--card2:#f6f8fc;--field:#fff;--head:#f1f4fa;--hover:#edf3ff;--topbg:rgba(255,255,255,.9);
+--link:#1554c9;--soft:#e6edf9;--softink:#1d3254;
+--dangerbg:#fdecee;--dangerink:#a9222f;--okbg:#e2f5ed;--okink:#0b6b49;--lowbg:#fff0dc;--lowink:#8f4c08;
+--shadow:0 6px 20px rgba(26,45,80,.08)}
+
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1100px 520px at 85% -10%,rgba(61,134,255,.11),transparent 65%) fixed,var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.brand b,.metric strong{font-family:var(--display)}
+input,button,select,textarea{font:inherit}
+
+/* buttons */
+button,label.secondary,label[style*="cursor"]{cursor:pointer;border:1px solid transparent;border-radius:9px;padding:9px 15px;font-weight:650;transition:transform .16s,box-shadow .16s,filter .16s,background-color .16s,border-color .16s}
+button{background:var(--btn);color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 4px 12px rgba(16,90,220,.3)}
+button:hover{filter:brightness(1.12);transform:translateY(-1px);box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 7px 18px rgba(16,90,220,.42)}
+button:active{transform:none;filter:brightness(.95)}
+button.secondary,label.secondary,label[style*="cursor"],.close{background:var(--soft)!important;color:var(--softink)!important;border-color:var(--line);box-shadow:none}
+button.secondary:hover,label.secondary:hover,label[style*="cursor"]:hover,.close:hover{border-color:var(--blue);box-shadow:0 4px 14px rgba(0,0,0,.18)}
+button.danger{background:var(--dangerbg);color:var(--dangerink);border-color:rgba(255,100,112,.3);box-shadow:none}
+button.danger:hover{border-color:var(--red);box-shadow:none}
+button.small{padding:5px 10px;font-size:12px;border-radius:7px}
+:focus-visible,label:focus-within[style*="cursor"]{outline:2px solid var(--link);outline-offset:2px}
+
+/* shell and sidebar */
+.app{display:flex;min-height:100vh}
+.side{width:250px;flex-shrink:0;padding:22px 14px;color:#fff;background:linear-gradient(175deg,#0e1f45,var(--navy) 45%,#070f22);border-right:1px solid rgba(120,160,255,.14);position:sticky;top:0;height:100vh;height:100dvh;overflow-y:auto;scrollbar-width:thin}
+.brand{display:flex;align-items:center;gap:11px;padding:2px 6px 18px;margin-bottom:8px;border-bottom:1px solid rgba(255,255,255,.09)}
+.logo{width:42px;height:42px;flex-shrink:0;border-radius:12px;background:var(--btn);display:grid;place-items:center;font-size:21px;box-shadow:0 0 0 1px rgba(255,255,255,.2) inset,0 6px 18px rgba(30,110,255,.45)}
+.brand b{font-size:17px;letter-spacing:.4px}
+.brand small{display:block;color:#a9bbda;font-size:10px;letter-spacing:.8px}
+.navlabel{color:#8fa3c6;font-size:10px;font-weight:700;letter-spacing:1.2px;padding:13px 12px 6px}
+.nav button{width:100%;display:flex;gap:12px;align-items:center;text-align:left;background:transparent;color:#c3d0e8;margin:2px 0;padding:10px 12px;font-weight:550;box-shadow:none;position:relative}
+.nav button span{width:20px;text-align:center;flex-shrink:0}
+.nav button span.txt{width:auto;text-align:left;flex:1}
+.nav button:hover{background:rgba(125,165,255,.12);color:#fff;transform:none;box-shadow:none}
+.nav button.active{background:linear-gradient(90deg,rgba(47,123,255,.38),rgba(47,123,255,.08));color:#fff}
+.nav button.active::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:3px;background:#56a0ff;box-shadow:0 0 10px #3d86ff}
+.sidefoot{margin:28px 8px 0;color:#8fa3c6;font-size:11px}
+
+/* header */
+.main{flex:1;min-width:0}
+.top{min-height:66px;background:var(--topbg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 28px;position:sticky;top:0;z-index:3}
+.top h2{font-size:18px;margin:0}
+.top small{color:var(--muted)}
+.topright{display:flex;align-items:center;gap:14px}
+#themeToggle{white-space:nowrap}
+.content{padding:26px;max-width:1500px;margin:auto}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
+.head h1{font-size:26px;margin:0;line-height:1.2}
+.head p{color:var(--muted);margin:5px 0 0}
+.actions{display:flex;gap:9px;flex-wrap:wrap}
+
+/* dashboard banner: a rev-counter dial behind the greeting */
+#view:has(.split)>.head{position:relative;isolation:isolate;overflow:hidden;padding:30px 28px;border-radius:18px;color:#fff;border:1px solid rgba(110,160,255,.28);background:linear-gradient(110deg,#0c1a3b 0%,#10151f 62%,#17191f 100%);box-shadow:var(--shadow)}
+#view:has(.split)>.head::before,#view:has(.split)>.head::after{content:"";position:absolute;z-index:-1;width:330px;height:330px;border-radius:50%;right:330px;top:8px;pointer-events:none}
+#view:has(.split)>.head::before{background:repeating-conic-gradient(from 270deg,rgba(150,190,255,.6) 0 .7deg,transparent .7deg 7.5deg);-webkit-mask:radial-gradient(closest-side,transparent 86%,#000 87%);mask:radial-gradient(closest-side,transparent 86%,#000 87%);opacity:.55}
+#view:has(.split)>.head::after{background:conic-gradient(from 270deg,#2f7bff 0 125deg,transparent 125deg);-webkit-mask:radial-gradient(closest-side,transparent 80%,#000 81% 83%,transparent 84%);mask:radial-gradient(closest-side,transparent 80%,#000 81% 83%,transparent 84%);filter:drop-shadow(0 0 6px #2f7bff)}
+#view:has(.split)>.head p{color:#b9c7e0}
+#view:has(.split)>.head button.secondary{background:rgba(255,255,255,.1)!important;color:#fff!important;border-color:rgba(255,255,255,.24)}
+
+/* cards and panels */
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:20px}
+.card,.panel{background:linear-gradient(180deg,var(--card2),var(--card) 70px);border:1px solid var(--line);border-radius:15px;padding:18px;box-shadow:var(--shadow);min-width:0}
+.card{transition:transform .2s,border-color .2s,box-shadow .2s}
+.card:hover{transform:translateY(-3px);border-color:var(--blue);box-shadow:0 14px 32px rgba(20,80,200,.2)}
+.card>b{font-size:15px}
+.metric{position:relative;overflow:hidden}
+.metric::before{content:"";position:absolute;left:18px;top:0;width:38px;height:3px;border-radius:0 0 3px 3px;background:var(--blue)}
+.metric small{color:var(--muted);font-weight:600;font-size:12px}
+.metric strong{display:block;font-size:28px;margin:8px 0 3px;line-height:1.2;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.metric em{font-style:normal;color:var(--muted);font-size:11px}
+.panel{margin-bottom:17px}
+.panel h3{font-size:16px;margin:0 0 14px}
+.split{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px}
+
+/* tables */
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:11px;background:var(--card)}
+table{border-collapse:collapse;width:100%;white-space:nowrap;font-variant-numeric:tabular-nums}
+th,td{padding:12px;border-bottom:1px solid var(--line);text-align:left;font-size:12.5px}
+th{color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;background:var(--head)}
+tbody tr{transition:background-color .15s}
+tbody tr:hover{background:var(--hover)}
+tbody tr:last-child td{border-bottom:0}
+td b{font-size:12.5px}
+.pill{display:inline-block;border-radius:20px;padding:3px 10px;font-size:10.5px;font-weight:700;background:var(--okbg);color:var(--okink)}
+.pill.low{background:var(--lowbg);color:var(--lowink)}
+.pill.out{background:var(--dangerbg);color:var(--dangerink)}
+
+/* forms */
+input,select,textarea{background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:10px 11px;transition:border-color .15s,box-shadow .15s}
+input:hover,select:hover,textarea:hover{border-color:#51617d}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 3px rgba(61,134,255,.28)}
+input::placeholder{color:var(--muted);opacity:.8}
+input[readonly]{background:var(--card2)}
+input[type=file]{max-width:100%}
+input::file-selector-button{background:var(--soft);color:var(--softink);border:1px solid var(--line);border-radius:6px;padding:3px 9px;margin-right:9px;cursor:pointer}
+#calcDisplay{font-family:var(--display);font-variant-numeric:tabular-nums}
+#calcDisplay+div button{padding:14px 0;font-size:17px}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px}
+.toolbar input,.toolbar select{max-width:240px}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:11px;min-width:0}
+.field label{font-size:11px;color:var(--muted);font-weight:700}
+.field input,.field select,.field textarea{min-width:0;width:100%}
+.formgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.line-row{background:var(--card2)}
+.line-row>button{align-self:center}
+
+/* popup windows */
+.modal{position:fixed;inset:0;background:rgba(4,7,13,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:18px;z-index:5}
+.modal.show{display:flex;animation:fade .18s ease-out}
+.dialog{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--blue);border-radius:17px;width:min(780px,100%);max-height:92vh;max-height:92dvh;overflow:auto;padding:22px;box-shadow:0 28px 70px rgba(0,0,0,.5)}
+.modal.show .dialog{animation:rise .22s ease-out}
+.dialoghead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.dialoghead h2{margin:0;font-size:19px}
+@keyframes fade{from{opacity:0}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+
+/* small pieces */
+.muted{color:var(--muted)}
+.totalbox{background:var(--card2);border-radius:10px;padding:13px;text-align:right}
+.empty{text-align:center;color:var(--muted);padding:30px;white-space:normal}
+.positive{color:var(--green)}.negative{color:var(--red)}
+.notice{padding:12px 14px;background:rgba(61,134,255,.12);border:1px solid rgba(61,134,255,.35);color:var(--ink);border-radius:9px;margin-bottom:14px;font-size:12.5px}
+.settingsrow{display:flex;justify-content:space-between;gap:20px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.settingsrow:last-child{border:0}
+.searchgrid{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}
+.hint{font-size:11px;color:var(--muted)}
+
+@media(max-width:1100px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.split{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.side{width:68px;padding:15px 7px}.brand{justify-content:center;padding:2px 0 14px}.brand div:last-child,.navlabel,.nav button span.txt,.sidefoot{display:none}.nav button{justify-content:center;padding:12px 4px}.content{padding:17px}.top{padding:10px 17px}}
+@media(max-width:700px){.searchgrid{grid-template-columns:1fr 1fr}.formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}#view:has(.split)>.head{padding:22px 18px}#view:has(.split)>.head::before,#view:has(.split)>.head::after{right:-120px}}
+@media(max-width:520px){.side{width:54px;padding:12px 5px}.logo{width:38px;height:38px}.cards{gap:9px}.card,.panel{padding:13px}.metric::before{left:13px}.metric strong{font-size:20px}.head{align-items:flex-start;flex-direction:column}.head h1{font-size:22px}.content{padding:11px}.top{padding:9px 11px}.top small{display:none}.top h2{font-size:16px}.modal{padding:8px}.dialog{padding:15px}input,select,textarea{font-size:16px}#calcDisplay+div button{padding:12px 0}#view:has(.split)>.head::before,#view:has(.split)>.head::after{display:none}}
+@media(max-width:400px){.cards,.formgrid,.searchgrid{grid-template-columns:minmax(0,1fr)}.formgrid>.field{grid-column:auto!important}}
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;background:radial-gradient(circle at 25% 30%,rgba(47,123,255,.17),transparent 32%),radial-gradient(circle at 75% 70%,rgba(20,190,220,.10),transparent 30%);animation:drift 24s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate3d(6%,-5%,0) scale(1.1)}}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}
+@keyframes flash{30%{background:rgba(61,134,255,.3)}}
+@keyframes grow{from{transform:scaleY(0)}}
+@keyframes spin{to{transform:rotate(1turn)}}
+.enter>*{animation:up .35s ease-out backwards}
+.enter .cards>*{animation:up .4s ease-out backwards}
+.enter .cards>:nth-child(2){animation-delay:.06s}.enter .cards>:nth-child(3){animation-delay:.12s}.enter .cards>:nth-child(4){animation-delay:.18s}
+.metric{background:color-mix(in srgb,var(--card) 62%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+tr.flash{animation:flash 1.4s ease}
+tbody tr:hover{box-shadow:inset 3px 0 var(--blue)}
+#stockTable.filtered{animation:up .25s ease-out}
+.nav button span:first-child{transition:transform .2s}
+.nav button:hover span:first-child{transform:scale(1.3) rotate(-6deg)}
+.nav button.active::before{animation:grow .3s ease-out}
+button:active{transform:scale(.96)}
+.nav button:active{transform:scale(.98)}
+.modal{display:flex;visibility:hidden;opacity:0;transition:opacity .2s,visibility .2s}
+.modal.show{visibility:visible;opacity:1;animation:none}
+.theming,.theming *{transition:background-color .4s,color .4s,border-color .4s!important}
+#sideToggle{margin-right:2px}.top h2{margin-right:auto}
+@media(min-width:901px){
+.side{transition:width .25s,padding .25s;overflow-x:hidden}
+.nav button span.txt,.brand div:last-child{white-space:nowrap;transition:opacity .2s}
+.collapsed .side{width:72px;padding-inline:9px}
+.collapsed .brand{padding-inline:6px}
+.collapsed .nav button span.txt,.collapsed .brand div:last-child,.collapsed .navlabel,.collapsed .sidefoot{opacity:0;visibility:hidden;white-space:nowrap;overflow:hidden}}
+@media(max-width:900px){#sideToggle{display:none}}
+.bars{display:flex;gap:8px;align-items:flex-end;height:170px}
+.bars div{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:10px;color:var(--muted)}
+.bars i{width:100%;max-width:46px;min-height:3px;border-radius:6px 6px 0 0;background:var(--btn);transform-origin:bottom;animation:grow .6s ease-out backwards}
+#toasts{position:fixed;right:14px;bottom:14px;z-index:20;display:grid;gap:8px;max-width:min(360px,calc(100% - 28px));pointer-events:none}
+.toast{padding:12px 16px;border-radius:11px;background:var(--card2);border:1px solid var(--line);border-left:4px solid var(--green);box-shadow:var(--shadow);animation:up .3s;white-space:pre-line}
+.toast.bad{border-left-color:var(--red)}
+#busy{position:fixed;top:76px;left:50%;translate:-50%;z-index:21;display:none;gap:10px;align-items:center;padding:9px 16px;border-radius:30px;background:var(--card2);border:1px solid var(--line);box-shadow:var(--shadow);pointer-events:none}
+#busy.on{display:flex}
+#busy::before,.spin{content:"";width:18px;height:18px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--blue);animation:spin .7s linear infinite}
+#splash{position:fixed;inset:0;z-index:30;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:20px;color:#fff;background:linear-gradient(125deg,#070b14,#0b1b40,#0f1115,#0a2a63);background-size:300% 300%;animation:pan 8s ease infinite alternate;transition:opacity .45s,visibility .45s}
+#splash.done{opacity:0;visibility:hidden}
+#splash .logo{width:84px;height:84px;font-size:42px;border-radius:24px;animation:pop .7s cubic-bezier(.2,1.5,.4,1)}
+#splash h1{margin:0;font-size:28px;animation:up .5s .2s backwards}
+#splash p{margin:0;color:#b9c7e0}
+#splash button{display:none;padding:12px 30px}
+#splash.ready button{display:block;animation:up .35s}
+#splash.ready .spin{display:none}
+@keyframes pop{from{opacity:0;transform:scale(.3) rotate(-25deg)}}
+@keyframes pan{to{background-position:100% 100%}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="splash"><div class="logo">🚘</div><h1 id="splashName">Jamadar Motors</h1><p>Spare parts and inventory</p><i class="spin"></i><button type="button">Open dashboard</button></div>
+<div class="app">
+<aside class="side"><div class="brand"><div class="logo" id="brandLogo">🚘</div><div><b id="brandName">JAMADAR MOTORS</b><small>SPARE PARTS & INVENTORY</small></div></div>
+<div class="navlabel">WORKSPACE</div><nav class="nav" id="nav">
+<button class="active" data-page="dashboard" title="Dashboard" aria-label="Dashboard"><span>▦</span><span class="txt">Dashboard</span></button>
+<button data-page="stock" title="Stock inventory" aria-label="Stock inventory"><span>▤</span><span class="txt">Stock inventory</span></button>
+<button data-page="purchases" title="Purchases" aria-label="Purchases"><span>＋</span><span class="txt">Purchases</span></button>
+<button data-page="sales" title="Sales & GST bills" aria-label="Sales & GST bills"><span>▣</span><span class="txt">Sales & GST bills</span></button>
+<button data-page="estimates" title="Estimates" aria-label="Estimates"><span>▧</span><span class="txt">Estimates</span></button>
+<button data-page="profit" title="Profit & loss" aria-label="Profit & loss"><span>↗</span><span class="txt">Profit & loss</span></button>
+<button data-page="reports" title="Reports" aria-label="Reports"><span>▥</span><span class="txt">Reports</span></button>
+<button data-page="credits" title="Customer credit" aria-label="Customer credit"><span>₹</span><span class="txt">Customer credit</span></button>
+<button data-page="calculator" title="Calculator" aria-label="Calculator"><span>＋</span><span class="txt">Calculator</span></button>
+<div class="navlabel">PREFERENCES</div>
+<button data-page="settings" title="Shop settings & backup" aria-label="Shop settings & backup"><span>⚙</span><span class="txt">Shop settings & backup</span></button>
+</nav><div class="sidefoot">Private workspace · This device</div></aside>
+<main class="main"><header class="top"><button type="button" class="secondary small" id="sideToggle" aria-label="Collapse or expand sidebar">☰</button><h2 id="topTitle">Dashboard</h2><div class="topright"><small id="today"></small><button type="button" class="secondary small" id="themeToggle">Light theme</button></div></header><div class="content" id="view"></div></main>
+</div>
+<div class="modal" id="modal"><div class="dialog"><div class="dialoghead"><h2 id="modalTitle">Add item</h2><button class="close" onclick="closeModal()">✕</button></div><div id="modalBody"></div></div></div>
+<script>
+const $=s=>document.querySelector(s), money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}), today=()=>new Date().toISOString().slice(0,10);
+let db=JSON.parse(localStorage.getItem('jamadar_db')||'null')||{items:[],purchases:[],sales:[],estimates:[],expenses:[],credits:[],settings:{shop:'Jamadar Motors',gstin:'',address:'',phone:'',gst:18,clientId:'',sheetsUrl:'',logo:''}}; db.credits=db.credits||[]; db.settings=db.settings||{};
+let sheetSyncTimer; function save(){localStorage.setItem('jamadar_db',JSON.stringify(db)); document.title=(db.settings.shop||'Jamadar Motors')+' | Inventory'; let n=$('#brandName');if(n)n.textContent=db.settings.shop||'Jamadar Motors';let l=$('#brandLogo');if(l&&db.settings.logo)l.innerHTML='<img alt=logo src="'+db.settings.logo+'" style="width:100%;height:100%;object-fit:contain;border-radius:10px">'; if(db.settings?.sheetsUrl){clearTimeout(sheetSyncTimer);sheetSyncTimer=setTimeout(()=>syncSheets(true),1800);}}
+function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function stock(i){return Number(i.opening||0)+db.purchases.filter(x=>x.itemId===i.id).reduce((a,x)=>a+Number(x.qty),0)-db.sales.reduce((a,x)=>a+(x.lines?x.lines.filter(z=>z.itemId===i.id).reduce((q,z)=>q+Number(z.qty),0):(x.itemId===i.id?Number(x.qty):0)),0)}
+function cost(i){let p=db.purchases.filter(x=>x.itemId===i.id);return p.length?Number(p[p.length-1].rate):Number(i.cost||0)}
+function page(p){document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));$('#topTitle').textContent=({dashboard:'Dashboard',stock:'Stock inventory',purchases:'Purchases',sales:'Sales & GST bills',estimates:'Estimates',profit:'Profit & loss',reports:'Reports',settings:'Shop settings & backup',credits:'Customer credit',calculator:'Calculator'})[p]||p;render(p)}
+$('#nav').addEventListener('click',e=>{let b=e.target.closest('button[data-page]');if(b)page(b.dataset.page)});
+$('#today').textContent=new Date().toLocaleDateString('en-IN',{weekday:'short',day:'2-digit',month:'short',year:'numeric'});
+function metric(label,val,sub=''){return `<div class="card metric"><small>${label}</small><strong>${val}</strong><em>${sub}</em></div>`}
+function table(headers,rows){return `<div class="tablewrap"><table><thead><tr>${headers.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows||`<tr><td colspan="${headers.length}" class="empty">No records yet</td></tr>`}</tbody></table></div>`}
+function render(p){
+let v=$('#view');
+if(p==='dashboard'){
+let units=db.items.reduce((a,i)=>a+stock(i),0), value=db.items.reduce((a,i)=>a+stock(i)*cost(i),0), revenue=db.sales.reduce((a,s)=>a+(s.lines?s.lines.reduce((q,z)=>q+z.qty*z.rate,0):s.qty*s.rate),0), cogs=db.sales.reduce((a,s)=>a+(s.lines?s.lines.reduce((q,z)=>q+z.qty*Number(db.items.find(i=>i.id===z.itemId)?.cost||0),0):s.qty*Number(db.items.find(i=>i.id===s.itemId)?.cost||0)),0), low=db.items.filter(i=>stock(i)<=Number(i.min||0));
+v.innerHTML=`<div class="head"><div><h1>Good ${new Date().getHours()<12?'morning':'day'} 👋</h1><p>Here is your shop's business overview.</p></div><div class="actions"><button onclick="openItem()">＋ Add stock item</button><button class="secondary" onclick="openSale()">＋ New sale</button></div></div>
+<div class="cards">${metric('Total stock units',units,'Across all spare parts')}${metric('Inventory value',money(value),'Based on purchase cost')}${metric('Total sales',money(revenue),'Recorded sales value')}${metric('Gross profit',money(revenue-cogs),'Sales less estimated cost')}</div>
+<div class="split"><section class="panel"><h3>Recent sales</h3>${table(['Date','Invoice','Item','Qty','Amount'],db.sales.slice(-6).reverse().map(s=>`<tr><td>${s.date}</td><td>${esc(s.invoice)}</td><td>${esc(itemName(s.itemId))}</td><td>${s.qty}</td><td>${money(s.qty*s.rate)}</td></tr>`).join(''))}</section><section class="panel"><h3>Stock alerts</h3>${table(['Spare part','Available','Status'],low.map(i=>`<tr><td><b>${esc(i.name)}</b><br><small class="muted">${esc(i.sku)}</small></td><td>${stock(i)}</td><td><span class="pill ${stock(i)<=0?'out':'low'}">${stock(i)<=0?'Out of stock':'Low stock'}</span></td></tr>`).join(''))}</section></div>`;
+}
+if(p==='stock')v.innerHTML=`<div class="head"><div><h1>Stock inventory</h1><p>Track every spare part, quantity and price.</p></div><div class="actions"><button onclick="openItem()">＋ Add material</button><button class="secondary" onclick="exportExcel('stock')">Export Excel</button></div></div><div class="panel"><h3>Material finder</h3><div class="searchgrid"><input id="search" placeholder="Search material, part no., size / type, brand, vehicle" oninput="filterStock()"><select id="cat" onchange="filterStock()"><option value="">All categories</option>${[...new Set(db.items.map(i=>i.category).filter(Boolean))].map(c=>`<option>${esc(c)}</option>`).join('')}</select><select id="brandFilter" onchange="filterStock()"><option value="">All brands</option>${[...new Set(db.items.map(i=>i.brand).filter(Boolean))].map(c=>`<option>${esc(c)}</option>`).join('')}</select><select id="availability" onchange="filterStock()"><option value="">Any stock status</option><option value="in">In stock</option><option value="low">Low stock</option><option value="out">Out of stock</option></select></div><div class="hint">Search is instant and checks material name, size / type, part number, category, brand and vehicle details.</div></div><div class="panel" id="stockTable">${stockTable(db.items)}</div>`;
+if(p==='purchases')v.innerHTML=`<div class="head"><div><h1>Purchases</h1><p>Record supplier purchases and increase stock.</p></div><div class="actions"><button onclick="openPurchase()">＋ Record purchase</button><button class="secondary" onclick="exportExcel('purchases')">Export Excel</button></div></div><div class="panel">${table(['Date','Supplier','Part','Qty','Rate','Total','Reference'],db.purchases.slice().reverse().map(x=>`<tr><td>${x.date}</td><td>${esc(x.supplier)}</td><td>${esc(itemName(x.itemId))}</td><td>${x.qty}</td><td>${money(x.rate)}</td><td>${money(x.qty*x.rate)}</td><td>${esc(x.ref)}</td></tr>`).join(''))}</div>`;
+if(p==='sales')v.innerHTML=`<div class="head"><div><h1>Sales & GST billing</h1><p>Create sales records with GST calculations.</p></div><div class="actions"><button onclick="openSale()">＋ New GST bill</button><button class="secondary" onclick="exportExcel('sales')">Export Excel</button></div></div><div class="panel">${table(['Date','Invoice','Customer','Part','Qty','Taxable','GST','Grand total',''],db.sales.slice().reverse().map(x=>{let ls=x.lines||[{itemId:x.itemId,qty:x.qty,rate:x.rate,gst:x.gst}], names=ls.map(z=>itemName(z.itemId)).join(', '), qty=ls.reduce((a,z)=>a+z.qty,0), taxable=ls.reduce((a,z)=>a+z.qty*z.rate,0), total=recordTotal(x);return `<tr><td>${x.date}</td><td><b>${esc(x.invoice)}</b></td><td>${esc(x.customer)}</td><td>${esc(names)}</td><td>${qty}</td><td>${money(taxable)}</td><td>${money(total-taxable)}</td><td><b>${money(total)}</b></td><td><button class="small secondary" onclick="invoice('${x.id}')">Print</button> <button class="small secondary" onclick="openSale('${x.id}')">Edit</button> <button class="small danger" onclick="deleteSale('${x.id}')">Delete</button></td></tr>`}).join(''))}</div>`;
+if(p==='estimates')v.innerHTML=`<div class="head"><div><h1>Estimates / quotations</h1><p>Prepare customer quotations before confirming a sale.</p></div><button onclick="openEstimate()">＋ New estimate</button></div><div class="panel">${table(['Date','Estimate no.','Customer','Part','Qty','Total','Status',''],db.estimates.slice().reverse().map(x=>{let ls=x.lines||[{itemId:x.itemId,qty:x.qty,rate:x.rate,gst:x.gst}];return `<tr><td>${x.date}</td><td>${esc(x.number)}</td><td>${esc(x.customer)}</td><td>${esc(ls.map(z=>itemName(z.itemId)).join(', '))}</td><td>${ls.reduce((a,z)=>a+z.qty,0)}</td><td>${money(recordTotal(x))}</td><td><span class="pill">${esc(x.status||'Draft')}</span></td><td><button class="small secondary" onclick="printEstimate('${x.id}')">Print</button> <button class="small secondary" onclick="openEstimate('${x.id}')">Edit</button> <button class="small danger" onclick="deleteEstimate('${x.id}')">Delete</button></td></tr>`}).join(''))}</div>`;
+if(p==='profit') {let sales=db.sales.reduce((a,x)=>a+(x.lines?x.lines.reduce((q,z)=>q+z.qty*z.rate,0):x.qty*x.rate),0), cogs=db.sales.reduce((a,x)=>a+(x.lines?x.lines.reduce((q,z)=>q+z.qty*Number(db.items.find(i=>i.id===z.itemId)?.cost||0),0):x.qty*Number(db.items.find(i=>i.id===x.itemId)?.cost||0)),0), expenses=db.expenses.reduce((a,x)=>a+Number(x.amount),0);v.innerHTML=`<div class="head"><div><h1>Profit & loss</h1><p>Summary based on recorded sales, item costs and expenses.</p></div><button onclick="openExpense()">＋ Add expense</button></div><div class="cards">${metric('Net sales (before GST)',money(sales))}${metric('Estimated cost of goods',money(cogs))}${metric('Operating expenses',money(expenses))}${metric('Estimated net profit',`<span class="${sales-cogs-expenses>=0?'positive':'negative'}">${money(sales-cogs-expenses)}</span>`)}</div><div class="panel"><h3>Expense register</h3>${table(['Date','Description','Amount'],db.expenses.slice().reverse().map(x=>`<tr><td>${x.date}</td><td>${esc(x.description)}</td><td>${money(x.amount)}</td></tr>`).join(''))}<p class="muted">Profit is an estimate. Cost of goods uses the item's saved cost; update item purchase costs regularly for better accuracy.</p></div>`}
+if(p==='reports')v.innerHTML=`<div class="head"><div><h1>Reports & data export</h1><p>Download your business data for Excel analysis.</p></div></div><div class="cards">${['stock','purchases','sales','estimates'].map(k=>`<div class="card"><b>${k[0].toUpperCase()+k.slice(1)} report</b><p class="muted">Download ${k} as an Excel-compatible file.</p><button class="secondary" onclick="exportExcel('${k}')">Export ${k}</button></div>`).join('')}</div><div class="panel"><h3>Full business backup</h3><p class="muted">Download all items, transactions and settings in one JSON backup file.</p><button onclick="backup()">Download backup</button> <label class="secondary" style="display:inline-block;padding:10px 14px;border-radius:9px;cursor:pointer"><input type="file" accept=".json" hidden onchange="restore(event)">Import backup</label></div>`;
+if(p==='settings')v.innerHTML=`<div class="head"><div><h1>Shop settings & backup</h1><p>Configure invoice details and cloud backup.</p></div><button onclick="saveSettings()">Save settings</button></div><div class="panel"><h3>Shop details</h3><div class="formgrid"><div class="field"><label>SHOP NAME</label><input id="shop" value="${esc(db.settings.shop)}"></div><div class="field"><label>UPLOAD SHOP LOGO</label><input id="logoFile" type="file" accept="image/*" onchange="uploadLogo(event)"></div><div class="field"><label>GSTIN</label><input id="gstin" value="${esc(db.settings.gstin)}" placeholder="Enter GSTIN"></div><div class="field"><label>PHONE</label><input id="phone" value="${esc(db.settings.phone)}"></div><div class="field"><label>DEFAULT GST %</label><input id="gst" type="number" value="${db.settings.gst}"></div><div class="field" style="grid-column:span 2"><label>SHOP ADDRESS</label><input id="address" value="${esc(db.settings.address)}"></div></div></div><div class="panel"><h3>Google Drive & Google Sheets connection</h3><div class="notice">Drive backup uses your Google OAuth client. Google Sheets automatic sync uses a Google Apps Script web-app URL. Both require your own Google account authorization and setup; this HTML cannot connect until those values are configured.</div><div class="field"><label>GOOGLE OAUTH WEB CLIENT ID</label><input id="clientId" value="${esc(db.settings.clientId||'')}" placeholder="xxxx.apps.googleusercontent.com"></div><div class="actions"><button onclick="connectDrive()">Connect Google Drive</button><button class="secondary" onclick="driveBackup()">Back up to Drive</button><button class="secondary" onclick="listDriveBackups()">Show Drive backups</button></div><p id="driveStatus" class="muted">Not connected in this browser session.</p><div class="field"><label>GOOGLE SHEETS APPS SCRIPT WEB APP URL</label><input id="sheetsUrl" value="${esc(db.settings.sheetsUrl||'')}" placeholder="https://script.google.com/macros/s/.../exec"></div><div class="actions"><button onclick="saveSettings()">Save connection settings</button><button onclick="syncSheets()">Sync all data to Google Sheets</button></div><p id="sheetsStatus" class="muted">Sheets sync not configured.</p></div><div class="panel"><h3>Excel import / export</h3><p class="muted">Import an .xlsx or .xls material master. Required column: Material or Name. Optional: Size / Type, Category, Brand, Opening, Minimum, PurchaseCost, SellingPrice.</p><label style="display:inline-block;background:#e9eff9;color:#263b58;padding:10px 14px;border-radius:9px;font-weight:650;cursor:pointer"><input type="file" accept=".xlsx,.xls,.csv" hidden onchange="importExcel(event)">Import materials from Excel</label> <button class="secondary" onclick="exportExcel('stock')">Export material Excel</button></div><div class="panel"><h3>Local data safety</h3><p class="muted">Data is currently stored in this browser on this device. Export backups regularly. Clearing browser data can erase records.</p><button onclick="backup()">Download full backup</button> <label style="display:inline-block;background:#e9eff9;color:#263b58;padding:10px 14px;border-radius:9px;font-weight:650;cursor:pointer"><input type="file" accept=".json" hidden onchange="restore(event)"> Restore backup</label></div>`;
+if(p==='credits')v.innerHTML=`<div class="head"><div><h1>Customer credit / udhaar</h1><p>Track customer balances, advances and due amounts.</p></div><button onclick="openCredit()">＋ Add credit sale</button></div><div class="cards">${metric('Total outstanding',money(db.credits.reduce((a,x)=>a+Number(x.remaining||0),0)))}</div><div class="panel">${table(['Date','Customer','Phone','Address','Material','Qty','Selling price','Advance','Remaining',''],db.credits.slice().reverse().map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.customer)}</td><td>${esc(x.phone)}</td><td>${esc(x.address)}</td><td>${esc(x.material)}</td><td>${x.qty}</td><td>${money(x.price)}</td><td>${money(x.advance)}</td><td><b>${money(x.remaining)}</b></td><td><button class="small secondary" onclick="editCredit('${x.id}')">Edit</button> <button class="small danger" onclick="deleteCredit('${x.id}')">Delete</button></td></tr>`).join(''))}</div>`;
+if(p==='calculator')v.innerHTML=`<div class="head"><div><h1>Calculator</h1><p>Quick shop calculations.</p></div></div><div class="panel" style="max-width:380px"><input id="calcDisplay" readonly value="0" style="width:100%;font-size:28px;text-align:right;padding:15px;margin-bottom:10px;border:1px solid var(--line);border-radius:9px"><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${['7','8','9','/','4','5','6','*','1','2','3','-','C','0','.','+','=','%'].map(k=>`<button class="${k==='C'?'danger':''}" onclick="calcKey('${k}')">${k}</button>`).join('')}</div></div>`;
+}
+function itemName(id){return db.items.find(i=>i.id===id)?.name||'Deleted item'}
+function stockTable(items){return table(['SIZE / TYPR','Material / part','Part no.','Category','Brand / vehicle','Available','Purchase cost','Selling price','Stock value','Status',''],items.map(i=>`<tr><td>${esc(i.sku)}</td><td><b>${esc(i.name)}</b></td><td>${esc(i.partNo||'')}</td><td>${esc(i.category)}</td><td>${esc([i.brand,i.vehicle].filter(Boolean).join(' / '))}</td><td>${stock(i)}</td><td>${money(i.cost)}</td><td>${money(i.price)}</td><td>${money(stock(i)*i.cost)}</td><td><span class="pill ${stock(i)<=0?'out':stock(i)<=Number(i.min||0)?'low':''}">${stock(i)<=0?'Out':stock(i)<=Number(i.min||0)?'Low':'In stock'}</span></td><td><button class="small secondary" onclick="openItem('${i.id}')">Edit</button></td></tr>`).join(''))}
+function filterStock(){let q=($('#search')?.value||'').trim().toLowerCase(),c=$('#cat')?.value||'',b=$('#brandFilter')?.value||'',a=$('#availability')?.value||'';$('#stockTable').innerHTML=stockTable(db.items.filter(i=>{let n=stock(i),status=n<=0?'out':n<=Number(i.min||0)?'low':'in';return(!c||i.category===c)&&(!b||i.brand===b)&&(!a||status===a)&&[i.name,i.sku,i.partNo,i.category,i.brand,i.vehicle].join(' ').toLowerCase().includes(q)}))}
+function modal(title,body){$('#modalTitle').textContent=title;$('#modalBody').innerHTML=body;$('#modal').classList.add('show')}
+function closeModal(){$('#modal').classList.remove('show')}
+function itemOptions(){return db.items.map(i=>`<option value="${i.id}">${esc(i.name)} (${stock(i)} available)</option>`).join('')}
+function openItem(key){let i=db.items.find(x=>x.id===key)||{};modal(key?'Edit material':'Add material',`<form onsubmit="saveItem(event,'${key||''}')"><div class="formgrid">${field('Part name','name',i.name)}${field('SIZE / TYPR','sku',i.sku)}${field('Category','category',i.category||'General')}${field('Brand','brand',i.brand)}${field('Vehicle / model','vehicle',i.vehicle)}${field('Part number / OEM no.','partNo',i.partNo)}${field('Opening stock','opening',i.opening??0,'number')}${field('Minimum stock alert','min',i.min??2,'number')}${field('Purchase cost (₹)','cost',i.cost??0,'number')}${field('Selling price (₹)','price',i.price??0,'number')}</div><div class="actions"><button>Save material</button><button type="button" class="secondary" onclick="closeModal()">Cancel</button></div></form>`)}
+function field(label,name,val='',type='text'){return `<div class="field"><label>${label.toUpperCase()}</label><input name="${name}" type="${type}" value="${esc(val)}" ${name==='name'?'required':''}></div>`}
+function saveItem(e,key){e.preventDefault();let d=Object.fromEntries(new FormData(e.target));let i={...d,id:key||id(),opening:+d.opening,min:+d.min,cost:+d.cost,price:+d.price};if(key)db.items[db.items.findIndex(x=>x.id===key)]=i;else db.items.push(i);save();closeModal();page('stock')}
+function openPurchase(){modal('Record purchase',`<form onsubmit="savePurchase(event)"><div class="formgrid"><div class="field"><label>SPARE PART</label><select name="itemId" required>${itemOptions()}</select></div>${field('Supplier','supplier')}${field('Purchase date','date',today(),'date')}${field('Quantity','qty',1,'number')}${field('Rate per unit (₹)','rate',0,'number')}${field('Bill / reference no.','ref')}</div><div class="actions"><button>Save purchase</button></div></form>`)}
+function savePurchase(e){e.preventDefault();let d=Object.fromEntries(new FormData(e.target));d.id=id();d.qty=+d.qty;d.rate=+d.rate;db.purchases.push(d);let i=db.items.find(x=>x.id===d.itemId);if(i)i.cost=d.rate;save();closeModal();page('purchases')}
+function openSale(){if(!db.items.length)return alert('Add a stock item first.');modal('New GST sale / invoice',`<form onsubmit="saveSale(event)"><div class="formgrid"><div class="field"><label>SPARE PART</label><select name="itemId" required>${itemOptions()}</select></div>${field('Customer name','customer','Walk-in customer')}${field('Invoice number','invoice','JAM-'+Date.now().toString().slice(-6))}${field('Sale date','date',today(),'date')}${field('Quantity','qty',1,'number')}${field('Selling rate per unit (₹)','rate',0,'number')}${field('GST rate %','gst',db.settings.gst,'number')}</div><p class="muted">Stock is reduced when the sale is saved. Invoice can be printed after saving.</p><div class="actions"><button>Save sale</button></div></form>`)}
+function saveSale(e){e.preventDefault();let d=Object.fromEntries(new FormData(e.target));d.id=id();d.qty=+d.qty;d.rate=+d.rate;d.gst=+d.gst;let i=db.items.find(x=>x.id===d.itemId);if(d.qty>stock(i))return alert('Insufficient stock. Available: '+stock(i));db.sales.push(d);save();closeModal();page('sales')}
+function openEstimate(){if(!db.items.length)return alert('Add a stock item first.');modal('Create estimate',`<form onsubmit="saveEstimate(event)"><div class="formgrid"><div class="field"><label>SPARE PART</label><select name="itemId">${itemOptions()}</select></div>${field('Customer','customer')}${field('Estimate number','number','EST-'+Date.now().toString().slice(-6))}${field('Date','date',today(),'date')}${field('Quantity','qty',1,'number')}${field('Rate (₹)','rate',0,'number')}${field('GST %','gst',db.settings.gst,'number')}</div><div class="actions"><button>Save estimate</button></div></form>`)}
+function saveEstimate(e){e.preventDefault();let d=Object.fromEntries(new FormData(e.target));d.id=id();d.qty=+d.qty;d.rate=+d.rate;d.gst=+d.gst;d.status='Draft';db.estimates.push(d);save();closeModal();page('estimates')}
+function openExpense(){modal('Add operating expense',`<form onsubmit="saveExpense(event)"><div class="formgrid">${field('Date','date',today(),'date')}${field('Description','description')}${field('Amount (₹)','amount',0,'number')}</div><button>Save expense</button></form>`)}
+function saveExpense(e){e.preventDefault();let d=Object.fromEntries(new FormData(e.target));d.id=id();d.amount=+d.amount;db.expenses.push(d);save();closeModal();page('profit')}
+function invoice(key){let s=db.sales.find(x=>x.id===key),i=db.items.find(x=>x.id===s.itemId);printDoc(`TAX INVOICE`,s.invoice,s.customer,s.date,i?.name,s.qty,s.rate,s.gst)}
+function printEstimate(key){let s=db.estimates.find(x=>x.id===key),i=db.items.find(x=>x.id===s.itemId);printDoc('ESTIMATE',s.number,s.customer,s.date,i?.name,s.qty,s.rate,s.gst)}
+function printDoc(type,no,customer,date,item,qty,rate,gst){let sub=qty*rate,tax=sub*gst/100,w=window.open('','_blank');w.document.write(`<html><head><title>${type} ${no}</title><style>body{font:14px Arial;padding:35px;color:#222}h1{color:#183657}table{width:100%;border-collapse:collapse;margin-top:30px}td,th{border:1px solid #ddd;padding:12px;text-align:left}.right{text-align:right}.muted{color:#666}</style></head><body><h1>${esc(db.settings.shop)}</h1><p>${esc(db.settings.address)}<br>Phone: ${esc(db.settings.phone)}<br>GSTIN: ${esc(db.settings.gstin)}</p><hr><h2>${type}</h2><p>Number: ${esc(no)}<br>Date: ${date}<br>Customer: ${esc(customer)}</p><table><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Taxable</th><th>GST ${gst}%</th><th>Total</th></tr><tr><td>${esc(item)}</td><td>${qty}</td><td>${money(rate)}</td><td>${money(sub)}</td><td>${money(tax)}</td><td>${money(sub+tax)}</td></tr></table><h2 class="right">Grand total: ${money(sub+tax)}</h2><p class="muted">Computer generated ${type.toLowerCase()}.</p></body></html>`);w.document.close();w.print()}
+function exportExcel(kind){let rows=kind==='stock'?db.items.map(i=>({SKU:i.sku,Material:i.name,Category:i.category,Brand:i.brand,Opening:i.opening,Available:stock(i),PurchaseCost:i.cost,SellingPrice:i.price,StockValue:stock(i)*i.cost})):db[kind].map(x=>({...x,Item:itemName(x.itemId)}));if(!rows.length)return alert('No data to export.');if(window.XLSX){let wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),kind);XLSX.writeFile(wb,`Jamadar_${kind}_${today()}.xlsx`)}else downloadCSV(rows,kind)}
+function downloadCSV(rows,kind){let keys=Object.keys(rows[0]),csv=[keys.join(','),...rows.map(r=>keys.map(k=>'"'+String(r[k]??'').replace(/"/g,'""')+'"').join(','))].join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`Jamadar_${kind}.csv`;a.click()}
+function backup(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download=`Jamadar_backup_${today()}.json`;a.click()}
+function restore(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!d.items||!d.sales)throw 0;db=d;save();alert('Backup restored');page('dashboard')}catch(_){alert('Invalid Jamadar backup file')}};r.readAsText(f)}
+function uploadLogo(e){let f=e.target.files?.[0];if(!f)return;let r=new FileReader();r.onload=()=>{db.settings.logo=r.result;save();alert('Logo updated. Save shop settings to keep changes.');};r.readAsDataURL(f)}
+function saveSettings(){db.settings={...db.settings,shop:$('#shop').value,gstin:$('#gstin').value,phone:$('#phone').value,address:$('#address').value,gst:+$('#gst').value,logo:db.settings.logo||'',clientId:$('#clientId').value.trim(),sheetsUrl:$('#sheetsUrl')?.value.trim()||db.settings.sheetsUrl||''};save();alert('Shop settings saved.')}
+let tokenClient=null,driveToken=null;
+function connectDrive(){let cid=$('#clientId').value.trim();if(!cid)return alert('Enter your Google OAuth Web Client ID and save settings first.');db.settings.clientId=cid;save();if(!window.google?.accounts?.oauth2)return alert('Google Identity Services did not load. Check your internet connection.');tokenClient=google.accounts.oauth2.initTokenClient({client_id:cid,scope:'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.readonly',callback:r=>{if(r.access_token){driveToken=r.access_token;$('#driveStatus').textContent='Google Drive connected for this browser session.'}else $('#driveStatus').textContent='Authorization failed.'}});tokenClient.requestAccessToken()}
+async function driveBackup(){if(!driveToken)return alert('Connect Google Drive first.');let meta={name:`Jamadar_Backup_${today()}.json`,mimeType:'application/json'};let form=new FormData();form.append('metadata',new Blob([JSON.stringify(meta)],{type:'application/json'}));form.append('file',new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));try{let res=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name',{method:'POST',headers:{Authorization:'Bearer '+driveToken},body:form});if(!res.ok)throw new Error(await res.text());let data=await res.json();$('#driveStatus').textContent='Backup uploaded to Google Drive: '+data.name;alert('Google Drive backup uploaded.')}catch(e){alert('Drive backup failed: '+e.message)}}
+
+async function listDriveBackups(){if(!driveToken)return alert('Connect Google Drive first.');try{let u='https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent("name contains 'Jamadar_Backup_' and trashed=false")+'&orderBy=createdTime desc&pageSize=30&fields=files(id,name,createdTime)';let r=await fetch(u,{headers:{Authorization:'Bearer '+driveToken}});if(!r.ok)throw Error(await r.text());let d=await r.json();if(!d.files?.length)return alert('No Jamadar backups found in this Drive.');let opts=d.files.map((f,i)=>`${i+1}. ${f.name} (${new Date(f.createdTime).toLocaleString()})`).join('\n');let pick=prompt('Select backup number to restore:\n'+opts);let f=d.files[Number(pick)-1];if(!f)return; if(!confirm('Replace current Jamadar data with '+f.name+'?'))return;let file=await fetch('https://www.googleapis.com/drive/v3/files/'+f.id+'?alt=media',{headers:{Authorization:'Bearer '+driveToken}});if(!file.ok)throw Error(await file.text());let data=await file.json();if(!data.items||!data.sales)throw Error('Invalid backup file');db=data;save();alert('Drive backup restored.');page('dashboard')}catch(e){alert('Drive restore failed: '+e.message)}}
+function importExcel(e){let f=e.target.files?.[0];if(!f)return;if(!window.XLSX)return alert('Excel library could not load.');let r=new FileReader();r.onload=()=>{try{let wb=XLSX.read(r.result,{type:'array'}),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});if(!rows.length)throw Error('The first sheet is empty.');let norm=x=>String(x??'').trim().toLowerCase().replace(/[ _/-]+/g,'');let get=(o,names)=>{let k=Object.keys(o).find(k=>names.includes(norm(k)));return k===undefined?'':o[k]};let added=0,updated=0;rows.forEach(row=>{let name=get(row,['material','name','partname','materialname','description']);if(!String(name).trim())return;let sku=String(get(row,['sku','partnumber','itemcode']));let existing=db.items.find(i=>sku&&String(i.sku)===sku);let item={...(existing||{}),id:existing?.id||id(),name:String(name),sku,category:String(get(row,['category','group'])||'General'),brand:String(get(row,['brand','make'])||''),vehicle:String(get(row,['vehicle','model','vehiclemodel'])||''),partNo:String(get(row,['partno','oemno','oemnumber'])||''),opening:Number(get(row,['opening','openingstock','qty','quantity'])||0),min:Number(get(row,['minimum','min','minstock'])||2),cost:Number(get(row,['purchasecost','cost','rate'])||0),price:Number(get(row,['sellingprice','price','mrp'])||0)};if(existing){db.items[db.items.findIndex(i=>i.id===existing.id)]=item;updated++}else{db.items.push(item);added++}});save();alert(`Excel import complete. Added: ${added}, updated: ${updated}.`);page('stock')}catch(err){alert('Excel import failed: '+err.message)}};r.readAsArrayBuffer(f);e.target.value=''}
+async function syncSheets(silent=false){let url=db.settings.sheetsUrl||$('#sheetsUrl')?.value.trim();if(!url)return alert('Enter and save your Google Apps Script Web App URL first.');db.settings.sheetsUrl=url;save();let status=$('#sheetsStatus');if(status)status.textContent='Syncing data…';try{let payload={action:'replaceAll',app:'Jamadar',updatedAt:new Date().toISOString(),data:{items:db.items,purchases:db.purchases,sales:db.sales,estimates:db.estimates,expenses:db.expenses,credits:db.credits,settings:db.settings}};let r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});let t=await r.text();let out;try{out=JSON.parse(t)}catch{out={message:t}}if(!r.ok||out.ok===false)throw Error(out.message||'Sync failed');if(status)status.textContent='Last sync successful: '+new Date().toLocaleString();if(!silent)alert('Jamadar data synced to Google Sheets.')}catch(err){if(status)status.textContent='Sync failed: '+err.message;if(!silent)alert('Google Sheets sync failed: '+err.message+'\nCheck Apps Script deployment access and URL.')}}
+
+
+// Enhanced multi-material sales, estimates, editing, credit and monthly reporting.
+function lineEditor(kind,record){let lines=record?.lines?.length?record.lines:[{itemId:record?.itemId||db.items[0]?.id,qty:record?.qty||1,rate:record?.rate||0,gst:record?.gst??db.settings.gst}];return `<div id="${kind}Lines">${lines.map((x,i)=>lineRow(kind,x,i)).join('')}</div><button type="button" class="secondary small" onclick="addLine('${kind}')">＋ Add material</button>`}
+function lineRow(kind,x={},i=0){return `<div class="formgrid line-row" style="border:1px solid var(--line);padding:10px;border-radius:9px;margin:8px 0"><div class="field"><label>MATERIAL / PART NO.</label><select class="li-item">${db.items.map(it=>`<option value="${it.id}" ${it.id===x.itemId?'selected':''}>${esc(it.name)} | ${esc(it.partNo||it.sku||'')} (${stock(it)} available)</option>`).join('')}</select></div><div class="field"><label>TYPE / SIZE / PART NO.</label><input class="li-type" value="${esc(x.type||'')}"></div><div class="field"><label>QUANTITY</label><input class="li-qty" type="number" min="0.01" step="0.01" value="${x.qty||1}"></div><div class="field"><label>SELLING RATE ₹</label><input class="li-rate" type="number" min="0" step="0.01" value="${x.rate||0}"></div><div class="field"><label>GST %</label><input class="li-gst" type="number" min="0" value="${x.gst??db.settings.gst}"></div><div class="field"><label>LINE TOTAL</label><input readonly value="₹${((Number(x.qty)||0)*(Number(x.rate)||0)*(1+(Number(x.gst??db.settings.gst)||0)/100)).toFixed(2)}"></div><button type="button" class="danger small" onclick="this.closest('.line-row').remove()">Remove</button></div>`}
+function addLine(k){$('#'+k+'Lines').insertAdjacentHTML('beforeend',lineRow(k,{itemId:db.items[0]?.id,qty:1,rate:0,gst:db.settings.gst},document.querySelectorAll('#'+k+'Lines .line-row').length))}
+function collectLines(k){return [...document.querySelectorAll('#'+k+'Lines .line-row')].map(r=>({itemId:r.querySelector('.li-item').value,type:r.querySelector('.li-type').value,qty:+r.querySelector('.li-qty').value,rate:+r.querySelector('.li-rate').value,gst:+r.querySelector('.li-gst').value})).filter(x=>x.itemId&&x.qty>0)}
+function openSale(key){if(!db.items.length)return alert('Add a stock item first.');let old=db.sales.find(x=>x.id===key)||{};modal(key?'Edit GST sale / invoice':'New GST sale / invoice',`<form onsubmit="saveMultiSale(event,'${key||''}')"><div class="formgrid">${field('Customer name','customer',old.customer||'Walk-in customer')}${field('Customer phone','phone',old.phone||'')}${field('Invoice number','invoice',old.invoice||'JAM-'+Date.now().toString().slice(-6))}${field('Sale date','date',old.date||today(),'date')}${field('Address','address',old.address||'')}</div><h3>Bill materials</h3>${lineEditor('sale',old)}<div class="actions"><button>Save GST bill</button><button type="button" class="secondary" onclick="closeModal()">Cancel</button></div></form>`)}
+function saveMultiSale(e,key){e.preventDefault();let f=Object.fromEntries(new FormData(e.target)),lines=collectLines('sale');if(!lines.length)return alert('Add at least one material.');for(let l of lines){let available=stock(db.items.find(i=>i.id===l.itemId));let prior=key?(db.sales.find(x=>x.id===key)?.lines||[]):[];let priorQty=prior.filter(x=>x.itemId===l.itemId).reduce((a,x)=>a+x.qty,0);if(l.qty>available+priorQty)return alert('Insufficient stock for '+itemName(l.itemId));}let d={...f,id:key||id(),lines};if(key){let ix=db.sales.findIndex(x=>x.id===key);db.sales[ix]=d}else db.sales.push(d);save();closeModal();page('sales')}
+function openEstimate(key){if(!db.items.length)return alert('Add a stock item first.');let old=db.estimates.find(x=>x.id===key)||{};modal(key?'Edit estimate':'Create estimate',`<form onsubmit="saveMultiEstimate(event,'${key||''}')"><div class="formgrid">${field('Customer','customer',old.customer||'')}${field('Estimate number','number',old.number||'EST-'+Date.now().toString().slice(-6))}${field('Date','date',old.date||today(),'date')}${field('Customer phone','phone',old.phone||'')}${field('Address','address',old.address||'')}</div><h3>Estimate materials</h3>${lineEditor('estimate',old)}<div class="actions"><button>Save estimate</button></div></form>`)}
+function saveMultiEstimate(e,key){e.preventDefault();let f=Object.fromEntries(new FormData(e.target)),lines=collectLines('estimate');if(!lines.length)return alert('Add at least one material.');let d={...f,id:key||id(),lines,status:'Draft'};if(key)db.estimates[db.estimates.findIndex(x=>x.id===key)]=d;else db.estimates.push(d);save();closeModal();page('estimates')}
+function deleteSale(k){if(confirm('Delete this sale? Stock will be restored.')){db.sales=db.sales.filter(x=>x.id!==k);save();page('sales')}}
+function deleteEstimate(k){if(confirm('Delete this estimate?')){db.estimates=db.estimates.filter(x=>x.id!==k);save();page('estimates')}}
+function recordTotal(x){return x.lines?x.lines.reduce((a,l)=>a+l.qty*l.rate*(1+l.gst/100),0):x.qty*x.rate*(1+x.gst/100)}
+function invoice(key){let s=db.sales.find(x=>x.id===key);printMultiDoc('TAX INVOICE',s)}
+function printEstimate(key){let s=db.estimates.find(x=>x.id===key);printMultiDoc('ESTIMATE',s)}
+function printMultiDoc(type,s){let lines=s.lines||[{itemId:s.itemId,qty:s.qty,rate:s.rate,gst:s.gst}],rows=lines.map(l=>{let i=db.items.find(x=>x.id===l.itemId),sub=l.qty*l.rate,tax=sub*l.gst/100;return `<tr><td>${esc(i?.name||'')}</td><td>${esc(i?.partNo||i?.sku||'')}</td><td>${esc(l.type||'')}</td><td>${l.qty}</td><td>${money(l.rate)}</td><td>${l.gst}%</td><td>${money(sub+tax)}</td></tr>`}).join(''),total=lines.reduce((a,l)=>a+l.qty*l.rate*(1+l.gst/100),0),w=window.open('','_blank');w.document.write(`<html><head><title>${type}</title><style>body{font:14px Arial;padding:30px}table{width:100%;border-collapse:collapse;margin-top:25px}td,th{border:1px solid #ddd;padding:9px;text-align:left}h1{color:#183657}</style></head><body><h1>${esc(db.settings.shop)}</h1><p>${esc(db.settings.address)} | ${esc(db.settings.phone)} | GSTIN: ${esc(db.settings.gstin)}</p><hr><h2>${type}</h2><p>No: ${esc(s.invoice||s.number)} | Date: ${esc(s.date)} | Customer: ${esc(s.customer)} | Phone: ${esc(s.phone||'')}<br>${esc(s.address||'')}</p><table><tr><th>Material</th><th>Part no.</th><th>Type / Size</th><th>Qty</th><th>Rate</th><th>GST</th><th>Total</th></tr>${rows}</table><h2 style="text-align:right">Grand total: ${money(total)}</h2></body></html>`);w.document.close();w.print()}
+function openCredit(){modal('Add customer credit sale',`<form onsubmit="saveCredit(event)"><div class="formgrid">${field('Date','date',today(),'date')}${field('Customer name','customer')}${field('Phone number','phone')}${field('Address','address')}${field('Material name','material')}${field('Part number / type / size','partNo')}${field('Quantity','qty',1,'number')}${field('Selling price total ₹','price',0,'number')}${field('Advance paid ₹','advance',0,'number')}</div><button>Save credit</button></form>`)}
+function saveCredit(e){e.preventDefault();let d=Object.fromEntries(new FormData(e.target));d.id=id();['qty','price','advance'].forEach(k=>d[k]=+d[k]);d.remaining=d.price-d.advance;if(d.remaining<0)return alert('Advance cannot exceed selling price.');db.credits.push(d);save();closeModal();page('credits')}
+function editCredit(k){let x=db.credits.find(z=>z.id===k);modal('Edit credit',`<form onsubmit="updateCredit(event,'${k}')"><div class="formgrid">${field('Date','date',x.date,'date')}${field('Customer name','customer',x.customer)}${field('Phone number','phone',x.phone)}${field('Address','address',x.address)}${field('Material name','material',x.material)}${field('Part number / type / size','partNo',x.partNo)}${field('Quantity','qty',x.qty,'number')}${field('Selling price total ₹','price',x.price,'number')}${field('Advance paid ₹','advance',x.advance,'number')}</div><button>Update credit</button></form>`)}
+function updateCredit(e,k){e.preventDefault();let d=Object.fromEntries(new FormData(e.target));['qty','price','advance'].forEach(z=>d[z]=+d[z]);d.id=k;d.remaining=d.price-d.advance;db.credits[db.credits.findIndex(x=>x.id===k)]=d;save();closeModal();page('credits')}
+function deleteCredit(k){if(confirm('Delete this credit record?')){db.credits=db.credits.filter(x=>x.id!==k);save();page('credits')}}
+function calcKey(k){let d=$('#calcDisplay');if(k==='C')d.value='0';else if(k==='='){try{if(!/^[0-9+*/%.() -]+$/.test(d.value))throw 0;d.value=String(Function('return ('+d.value+')')())}catch{d.value='Error'}}else d.value=d.value==='0'?k:d.value+k}
+function monthlyStockReport(){let m=prompt('Enter month as YYYY-MM',today().slice(0,7));if(!m)return;let rows=db.items.map(i=>{let opening=Number(i.opening||0)+db.purchases.filter(x=>x.itemId===i.id&&x.date<m+'-01').reduce((a,x)=>a+Number(x.qty),0)-db.sales.reduce((a,x)=>a+(x.date<m+'-01'?(x.lines?x.lines.filter(z=>z.itemId===i.id).reduce((q,z)=>q+Number(z.qty),0):(x.itemId===i.id?Number(x.qty):0)):0),0);let purchased=db.purchases.filter(x=>x.itemId===i.id&&x.date?.startsWith(m)).reduce((a,x)=>a+Number(x.qty),0);let sold=db.sales.reduce((a,x)=>a+(x.date?.startsWith(m)?(x.lines?x.lines.filter(z=>z.itemId===i.id).reduce((q,z)=>q+Number(z.qty),0):(x.itemId===i.id?Number(x.qty):0)):0),0);return {Material:i.name,PartNumber:i.partNo||i.sku,Opening:opening,Purchased:purchased,Sold:sold,Closing:opening+purchased-sold}});if(window.XLSX){let wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Monthly Stock');XLSX.writeFile(wb,`Jamadar_Monthly_Stock_${m}.xlsx`)}else downloadCSV(rows,'monthly_stock')}
+// Add monthly stock statement control to reports.
+const _oldRender=render; render=function(p){_oldRender(p);if(p==='reports'){let el=$('#view');el.insertAdjacentHTML('beforeend',`<div class="panel"><h3>Monthly stock inventory statement</h3><p class="muted">Export opening, purchases, sales and closing stock by material for a selected month.</p><button onclick="monthlyStockReport()">Export monthly stock statement</button></div>`)} };
+save();
+
+save();
+render('dashboard');
+</script>
+<script>
+(()=>{const root=document.documentElement,btn=document.getElementById('themeToggle');
+const label=()=>btn.textContent=root.dataset.theme==='light'?'Dark theme':'Light theme';
+btn.addEventListener('click',()=>{root.dataset.theme=root.dataset.theme==='light'?'dark':'light';try{localStorage.setItem('jamadar_theme',root.dataset.theme)}catch(e){}label()});
+label()})();
+</script>
+<script>
+// Visual effects only: wraps existing functions, never changes their data or results.
+(()=>{
+const q=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
+const calm=matchMedia('(prefers-reduced-motion: reduce)');
+const replay=(el,c)=>{if(!el)return;el.classList.remove(c);void el.offsetWidth;el.classList.add(c)};
+const make=(html)=>{document.body.insertAdjacentHTML('beforeend',html);return document.body.lastElementChild};
+const toasts=make('<div id="toasts" role="status" aria-live="polite"></div>'),busy=make('<div id="busy" role="status">Working…</div>');
+window.alert=m=>{const t=document.createElement('div');t.className='toast'+(/fail|invalid|insufficient|exceed|could not|did not|first|no data|no jamadar|at least|enter/i.test(m)?' bad':'');t.textContent=m;toasts.append(t);setTimeout(()=>t.remove(),Math.max(4000,String(m).length*70))};
+
+let jobs=0;const work=d=>{jobs+=d;busy.classList.toggle('on',jobs>0)};
+['syncSheets','driveBackup','listDriveBackups'].forEach(n=>{const f=window[n];window[n]=async(...a)=>{const show=a[0]!==true;if(show)work(1);try{return await f(...a)}finally{if(show)work(-1)}}});
+
+function count(el){const end=el.textContent,num=parseFloat(end.replace(/[^\d.-]/g,''));if(!num||calm.matches)return;
+ const money=end.includes('₹'),t0=performance.now();
+ (function step(t){const k=Math.min(1,Math.max(0,(t-t0)/800)),v=num*(1-Math.pow(1-k,3));
+  if(!el.isConnected)return;
+  el.textContent=k<1?(money?window.money_(v):Math.round(v).toLocaleString('en-IN')):end;if(k<1)requestAnimationFrame(step)})(t0)}
+window.money_=money;
+
+function chart(){const days=[...Array(7)].map((_,i)=>new Date(+new Date()-(6-i)*864e5).toISOString().slice(0,10));
+ const val=days.map(d=>db.sales.filter(s=>s.date===d).reduce((a,s)=>a+(s.lines||[s]).reduce((b,l)=>b+l.qty*l.rate,0),0)),max=Math.max(...val,1);
+ q('#view').insertAdjacentHTML('beforeend',`<div class="panel" id="fxChart"><h3>Sales, last 7 days (before GST)</h3><div class="bars">${val.map((v,i)=>`<div title="${money(v)}"><span>${v?'₹'+Math.round(v).toLocaleString('en-IN'):''}</span><i style="height:${v/max*78}%;animation-delay:${i*60}ms"></i><span>${days[i].slice(8)}/${days[i].slice(5,7)}</span></div>`).join('')}</div></div>`)}
+
+let current='dashboard';
+const enter=()=>{replay(q('#view'),'enter');if(current==='dashboard'){chart();all('.metric strong').forEach(count)}};
+const rows=()=>all('#view tbody tr').map(r=>r.textContent);
+const open=window.page;
+window.page=p=>{const same=p===current,old=new Set(rows());q('#view').classList.remove('enter');open(p);current=p;
+ if(same){all('#view tbody tr').forEach(r=>{if(!old.has(r.textContent))r.classList.add('flash')});if(p==='dashboard')chart()}else enter()};
+const filter=window.filterStock;window.filterStock=()=>{filter();replay(q('#stockTable'),'filtered')};
+
+q('#themeToggle').addEventListener('click',()=>{document.documentElement.classList.add('theming');setTimeout(()=>document.documentElement.classList.remove('theming'),450)},true);
+const app=q('.app'),side=q('#sideToggle'),store=(s,k,v)=>{try{return v===undefined?s().getItem(k):s().setItem(k,v)}catch(e){return null}};
+const fold=c=>{app.classList.toggle('collapsed',c);side.setAttribute('aria-expanded',!c)};
+fold(store(()=>localStorage,'jamadar_side')==='1');
+side.onclick=()=>{const c=!app.classList.contains('collapsed');fold(c);store(()=>localStorage,'jamadar_side',c?'1':'0')};
+
+const splash=q('#splash'),go=()=>{splash.classList.add('done');app.inert=false;enter()};
+q('#splashName').textContent=db.settings.shop||'Jamadar Motors';
+app.inert=true;
+setTimeout(()=>{if(store(()=>sessionStorage,'jamadar_in'))return go();splash.classList.add('ready');const b=splash.querySelector('button');b.focus();b.onclick=()=>{store(()=>sessionStorage,'jamadar_in','1');go()}},calm.matches?0:900);
+})();
+</script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+</body></html>

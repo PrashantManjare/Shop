@@ -1,0 +1,58 @@
+{
+  "items": [
+    {
+      "id": "part-001",
+      "name": "Sample oil filter",
+      "sku": "SAMPLE-FILTER-001",
+      "partNumber": "OF-001",
+      "category": "Filters",
+      "brand": "Sample Brand",
+      "vehicle": "Sample model",
+      "purchaseCost": 120,
+      "sellingPrice": 180,
+      "stock": 12,
+      "minimumStock": 2,
+      "gstRate": 18
+    }
+  ],
+  "customers": [
+    { "id": "customer-001", "name": "Sample Workshop", "phone": "9000000000", "email": "workshop@example.invalid" }
+  ],
+  "purchases": [
+    {
+      "id": "purchase-001",
+      "purchaseNumber": "OLD-PUR-001",
+      "supplierName": "Sample supplier",
+      "date": "2026-01-10",
+      "items": [{ "productId": "part-001", "quantity": 5, "unitCost": 120, "gstRate": 18 }]
+    }
+  ],
+  "sales": [
+    {
+      "id": "sale-001",
+      "invoiceNumber": "OLD-SALE-001",
+      "customerId": "customer-001",
+      "customerName": "Sample Workshop",
+      "date": "2026-01-12",
+      "paid": 100,
+      "paymentMethod": "CASH",
+      "items": [{ "productId": "part-001", "quantity": 2, "unitPrice": 180, "gstRate": 18 }]
+    }
+  ],
+  "estimates": [
+    {
+      "id": "estimate-001",
+      "estimateNumber": "OLD-EST-001",
+      "customerName": "Sample Workshop",
+      "date": "2026-01-13",
+      "items": [{ "productId": "part-001", "quantity": 1, "unitPrice": 180, "gstRate": 18 }]
+    }
+  ],
+  "expenses": [
+    { "id": "expense-001", "date": "2026-01-14", "category": "Utilities", "description": "Sample power bill", "amount": 800 }
+  ],
+  "credits": [
+    { "id": "credit-001", "customerId": "customer-001", "date": "2026-01-12", "description": "Opening balance", "balance": 250 }
+  ],
+  "settings": { "shopName": "Jamadar Motors", "currency": "INR", "defaultGstRate": 18 }
+}
