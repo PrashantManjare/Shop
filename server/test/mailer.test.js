@@ -12,7 +12,7 @@ vi.mock("../src/config/env.js", () => ({
 
 import { Resend } from "resend";
 import { env } from "../src/config/env.js";
-import { sendPasswordResetEmail } from "../src/services/mailer.js";
+import { sendLoginOtpEmail, sendPasswordResetEmail } from "../src/services/mailer.js";
 
 describe("password reset email delivery", () => {
   beforeEach(() => {
@@ -47,6 +47,17 @@ describe("password reset email delivery", () => {
 
     await expect(sendPasswordResetEmail({ to: "customer@example.com", name: "Asha", url: "https://shop.example.com/reset" }))
       .rejects.toThrow("Sender is not verified");
+  });
+
+  it("sends the sign-in verification code through Resend", async () => {
+    await sendLoginOtpEmail({ to: "admin@example.com", name: "Shop Admin", code: "482619" });
+
+    expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({
+      to: "admin@example.com",
+      subject: "Your Jamadar Motors sign-in code",
+      text: expect.stringContaining("482619"),
+      html: expect.stringContaining("482619")
+    }));
   });
 
   it("keeps the local reset link preview when mail is not configured in development", async () => {

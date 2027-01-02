@@ -65,7 +65,7 @@ npm start         # API only; requires server/.env
 npm run admin:init
 ```
 
-The sign-in form lets a user select `PUBLIC` or `ADMIN`; the API verifies the selected role against the stored account. Customer self-registration always creates a `PUBLIC` account. Create the first `ADMIN` with `npm run admin:init`. The Admin interface is at `/admin/dashboard`; public catalog routes are at `/products`. OpenAPI is available at `/api-docs` and `/api-docs.json`.
+The sign-in form lets a user select `PUBLIC` or `ADMIN`; after the password check, an email verification code must be confirmed before a session is issued. Codes expire after 10 minutes, allow five attempts, and can be resent after 30 seconds. The API verifies the selected role against the stored account. Customer self-registration always creates a `PUBLIC` account. Create the first `ADMIN` with `npm run admin:init`. The Admin interface is at `/admin/dashboard`; public catalog routes are at `/products`. OpenAPI is available at `/api-docs` and `/api-docs.json`.
 
 ## Security and deployment notes
 
