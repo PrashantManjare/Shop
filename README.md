@@ -73,7 +73,7 @@ The sign-in form lets a user select `PUBLIC` or `ADMIN`; the API verifies the se
 - Admin and customer APIs use HTTP-only access and refresh cookies; tokens are not stored in browser localStorage.
 - Write requests require same-origin checks. Admin purchase and sale submissions require idempotency keys.
 - Customer reads are scoped to the authenticated account; public serializers omit cost, supplier and exact-stock fields.
-- Set `CLIENT_ORIGIN` and `PUBLIC_APP_URL` to the exact HTTPS frontend origin. Configure `SMTP_URL` and `SMTP_FROM` so password reset emails can be delivered. Production startup requires SMTP settings and `COOKIE_SECURE=true`.
+- Set `CLIENT_ORIGIN` and `PUBLIC_APP_URL` to the exact HTTPS frontend origin. Set `RESEND_API_KEY` and `EMAIL_FROM` for password reset delivery through the Resend HTTPS API. Production startup requires both Resend values and `COOKIE_SECURE=true`. For a Vercel frontend calling a Render API, use `COOKIE_SAME_SITE=none` with `COOKIE_SECURE=true`.
 - The application requires MongoDB transactions for purchases, sales, returns, backup restore and quotation conversion, so a standalone MongoDB process is not supported. Excel import/export is Admin-only; import previews first and records stock changes in the movement ledger.
 - Product image uploads are limited to JPEG, PNG and WebP. Files are stored under `server/uploads/products` in local development and served from `/uploads`. Keep that directory on persistent storage and include it in filesystem backups.
 
@@ -90,9 +90,15 @@ npm run migrate:legacy -- --file .\legacy-export.json --apply
 
 The dry-run preview needs no database or deployment secrets. Applying the import needs a configured `server/.env` and an initialized Admin account. Relative export paths are resolved from the project folder. The importer stores a stable legacy ID on imported records so rerunning does not duplicate them. Products retain their current legacy stock. When the transaction history reconciles with that stock, the importer reconstructs opening stock and purchase/sale ledger movements; if the history cannot explain the reported stock without going negative, it records a dated stock baseline instead. Customer balances become opening credit ledger entries. Customer accounts are never linked automatically; use the Admin customer list to approve a link after the online account registers with the same email.
 
+## Render API and Vercel frontend
+
+Deploy the Express API as a Render web service and the React client as a Vercel project. Configure the Vercel client with `VITE_API_URL=https://<your-render-service>.onrender.com/api/v1`. On Render, set `CLIENT_ORIGIN` and `PUBLIC_APP_URL` to the deployed Vercel HTTPS origin, and set `COOKIE_SECURE=true` plus `COOKIE_SAME_SITE=none` so browser cookies work across the two hosts.
+
+Password reset delivery uses the Resend HTTPS API. Verify a sender domain in Resend, create an API key, then set `RESEND_API_KEY` and `EMAIL_FROM` on Render. Use a sender such as `Jamadar Motors <support@your-verified-domain.example>`; the address must belong to a domain verified in Resend. Never put the API key in Vercel client variables.
+
 ## Container deployment
 
-The Docker image builds the React app and serves it with the API. Point `MONGODB_URI` at Atlas or another transaction-capable replica set, and set the production HTTPS origin, SMTP settings, and strong JWT secrets in `server/.env`. The Compose service binds to localhost port 4000 for a TLS reverse proxy and mounts `./data/uploads` so uploaded product images survive container replacement.
+The Docker image builds the React app and serves it with the API. Point `MONGODB_URI` at Atlas or another transaction-capable replica set, and set the production HTTPS origin, Resend settings, and strong JWT secrets in `server/.env`. The Compose service binds to localhost port 4000 for a TLS reverse proxy and mounts `./data/uploads` so uploaded product images survive container replacement.
 
 ```powershell
 Copy-Item server/.env.example server/.env

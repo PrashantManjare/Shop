@@ -4,6 +4,7 @@ Swagger UI: /api-docs; OpenAPI JSON: /api-docs.json. All application endpoints u
 
 Public routes: GET /public/products, /public/products/:id, /public/categories, /public/featured-products, /public/shop; POST /public/inquiries.
 Auth routes: POST /auth/register, /auth/login, /auth/refresh, /auth/logout, /auth/change-password, /auth/forgot-password, /auth/reset-password; GET /auth/me.
+Password reset email is sent with the Resend HTTPS API. Production configuration uses the server-only `RESEND_API_KEY` and `EMAIL_FROM` variables; local development without these values logs a preview reset URL instead of sending mail.
 Customer routes: profile, dashboard, quotation request/actions, invoices, payments, credits. Reads are scoped to the logged-in user.
 Admin routes: dashboard, products (including managed image uploads and Excel import preview/import/export), categories, suppliers, purchases and purchase returns, sales, sales returns/cancellation, returns, quotation-requests, customers and approved account linking, opening customer credits and payments, expenses, profit-loss, settings, stock movements/adjustments, inquiries, backup export/preview/restore and audit-logs.
 
